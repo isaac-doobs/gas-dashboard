@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gas">
-<meta name="app-version" content="20261125130025">
+<meta name="app-version" content="20261201134443">
 <meta name="theme-color" content="#0B0D12">
 <meta name="color-scheme" content="dark">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -21,6 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie_light.min.js" integrity="sha512-Pe5arL9TnWlLgXT1VY0d50tfo6J9bh0qM7irYJuACQcGz7mbIahBXZmNeav+46mTQBtPY170Vi89KDa4kd4QVg==" crossorigin="anonymous"></script>
 <style>
   :root {
     --bg:#0B0D12;
@@ -258,12 +259,66 @@
 
   .sk .big, .sk .hero-num { color:transparent !important; background:rgba(255,255,255,.06); border-radius:10px; }
 
+  /* ---------- flame in the dial, only while heating ---------- */
+  .gauge { position:relative; }
+  .fire { position:absolute; left:50%; bottom:9%; width:28.5%; transform:translateX(-50%) scale(.6); transform-origin:50% 100%; opacity:0; pointer-events:none; transition:opacity 500ms var(--ease), transform 700ms var(--ease); }
+  .fire svg { display:block; }
+  .s-heating .fire.ready { opacity:1; transform:translateX(-50%); }
+  .fire-on .heat-shimmer { display:none; }
+
+  /* ---------- refined ---------- */
+  .tiles { gap:0; border-top:1px solid var(--edge); padding-top:var(--s4); }
+  .tile { background:none; border:0; box-shadow:none; border-radius:0; padding:0 var(--s3); }
+  .tile:first-child { padding-left:0; } .tile:last-child { padding-right:0; }
+  .tile + .tile { border-left:1px solid var(--edge); }
+  .tile .v { font-size:18px; color:var(--ink) !important; } .tile .d { color:var(--mute) !important; font-weight:500; }
+  #forecast { border-top:0; padding-top:0; }
+  .cost { display:flex; align-items:flex-end; justify-content:space-between; gap:var(--s4); }
+  .cost .n.hero-num { font-size:52px; font-weight:800; letter-spacing:-.045em; line-height:1; white-space:nowrap; }
+  .cost .n small, .avg .n small { font-size:.42em; font-weight:700; letter-spacing:-.01em; color:var(--ink-2); margin-left:6px; }
+  .cost .d { color:var(--ink-2); font-size:15px; margin-top:var(--s2); white-space:nowrap; }
+  .spark { display:flex; align-items:flex-end; gap:5px; height:64px; flex:0 1 136px; min-width:92px; }
+  .spark span { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; font-size:10px; color:var(--mute); gap:4px; }
+  .spark i { width:100%; min-height:3px; border-radius:4px; background:rgba(255,255,255,.16); }
+  .spark .now { color:#FFD2B8; font-weight:700; } .spark .now i { background:linear-gradient(var(--ember-2), var(--ember-1)); }
+  .seg.three { grid-template-columns:repeat(3,1fr); box-shadow:none; background:rgba(0,0,0,.22); -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .seg.three .thumb { width:calc((100% - 8px) / 3); }
+  .avg { display:flex; align-items:flex-end; justify-content:space-between; gap:var(--s3); flex-wrap:wrap; margin-top:var(--s5); }
+  .avg .n { font-size:48px; font-weight:800; letter-spacing:-.045em; line-height:1; white-space:nowrap; }
+  .vs { font-size:14px; font-weight:700; padding:6px 11px; border-radius:999px; white-space:nowrap; background:var(--glass-2); color:var(--ink-2); }
+  .vs.up { background:rgba(255,122,46,.15); color:#FFC79A; } .vs.down { background:rgba(52,211,153,.13); color:#A7F3D0; }
+  #trendSay { margin:var(--s3) 0 var(--s4); color:var(--ink-2); font-size:15px; min-height:1.45em; }
+  #trendCard .chart { height:250px; }
+  .legend i.dash { height:0; border-top:2px dashed #C7CCD6; border-radius:0; width:14px; vertical-align:4px; }
+  .lastread { display:flex; justify-content:space-between; align-items:baseline; gap:var(--s3); margin-bottom:var(--s4); }
+  .lastread b { font:700 26px var(--mono); letter-spacing:.02em; } .lastread b em { font-style:normal; color:#FCA5A5; }
+  .tl { padding-left:0; } .tl::before, .tl-item::before { display:none; }
+  .tl-item { padding:var(--s4) 0; } .tl-item:first-child { padding-top:0; } .tl-item:last-child { padding-bottom:0; }
+  .tl-item .when { font-family:var(--display); font-size:15px; font-weight:650; }
+  .m3 { font:800 17px var(--display); padding:0; border:0; background:none; color:var(--ink); }
+  .split { display:flex; gap:2px; height:8px; margin:var(--s3) 0 var(--s2); } .split i { border-radius:3px; min-width:3px; }
+  .split i:first-child { background:var(--ember); } .split i:last-child { background:var(--gas-2); }
+  .splitkey { display:flex; justify-content:space-between; flex-wrap:wrap; gap:2px var(--s3); font-size:12px; color:var(--ink-2); }
+  .splitkey i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+  .rate { border-radius:10px; font-family:var(--display); }
+  .note { color:var(--mute); font-size:13px; margin-top:6px; }
+  @media (min-width:900px) {
+    main { max-width:1080px; }
+    .top > div, .top > button { position:relative; } .top { padding-left:max(var(--s5), calc((100vw - 1048px) / 2)); padding-right:max(var(--s5), calc((100vw - 1048px) / 2)); }
+    .view.on { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--s4); }
+    .wide { grid-column:1 / -1; }
+    #trendCard .chart { height:300px; }
+    .tile .v { font-size:22px; }
+    #view-meter { grid-template-rows:auto 1fr; } #readCard { grid-column:2; grid-row:1 / span 2; } #view-meter details { align-self:start; }
+  }
+  @media (max-width:360px) { .cost .n.hero-num { font-size:42px; } .spark { flex-basis:92px; } }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration:1ms !important; animation-iteration-count:1 !important; transition-duration:1ms !important; }
     .ambient .blob { animation:none; }
   }
   @media (min-width:720px) { .big { font-size:96px; } .gauge { width:160px; flex-basis:160px; } .chart { height:250px; } }
-  @media (max-width:360px) { .big { font-size:64px; } .gauge { width:108px; flex-basis:108px; } .tile .v { font-size:17px; } }
+  @media (max-width:360px) { .big { font-size:56px; } .gauge { width:90px; flex-basis:90px; } .tile .v { font-size:17px; } }
 </style>
 </head>
 <body class="s-idle">
@@ -337,6 +392,7 @@
               <text class="lab" x="14" y="91" text-anchor="middle">15°</text>
               <text class="lab" x="126" y="91" text-anchor="middle">25°</text>
             </svg>
+            <div class="fire" id="fire"></div>
           </div>
         </div>
         <div class="chips">
@@ -348,14 +404,10 @@
       </div>
 
       <div class="card sk" id="todayCard">
-        <div class="eyebrow">Heater today</div>
-        <div class="metric">
-          <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 22c4 0 7-2.8 7-7 0-4.8-4.2-7.6-5.4-12-2.6 2.4-3.4 5-3.1 7.4C9.6 9 8.6 8 8 6.6 6.2 8.8 5 11.4 5 15c0 4.2 3 7 7 7z"/></svg></div>
-          <div class="hero-num num" id="todayRun" data-v="">0 min</div>
-        </div>
-        <div class="stat-pills">
-          <span class="sp gas"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3 4 6 6.6 6 10.5A6 6 0 0 1 6 13.5C6 9.6 9 7 12 3z"/></svg><span id="todayM3" data-v="">0,00 m³</span></span>
-          <span class="sp money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9.5 10.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></svg><span id="todayLei" data-v="">0 lei</span></span>
+        <div class="eyebrow"><span>Heating cost today</span><span class="small">last 7 days</span></div>
+        <div class="cost">
+          <div><div class="n num hero-num" id="todayLei" data-v="">0 lei</div><div class="d num"><span id="todayRun" data-v="">0 min</span> · <span id="todayM3" data-v="">0 m³</span></div></div>
+          <div class="spark" id="spark"></div>
         </div>
         <div class="tiles" id="periods"></div>
       </div>
@@ -372,14 +424,14 @@
         <div class="small" style="margin-top:8px">Heating only; the stove and hot water aren’t included.</div>
       </div>
 
-      <div class="card" id="tipCard" hidden>
+      <div class="card wide" id="tipCard" hidden>
         <div class="tip">
           <div class="badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></div>
           <div><b class="t">Saving tip</b><div class="sub" id="tipText"></div><div class="stat-pills"><span class="sp save" id="tipSave"></span></div></div>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card wide">
         <div class="eyebrow">Last 48 hours</div>
         <div class="chart"><canvas id="cTemp"></canvas><div class="empty">No readings yet.</div></div>
         <div class="legend"><span><i style="background:#F3F5F9"></i>Room</span><span><i style="background:#FF9F43"></i>Target</span><span><i style="background:#60A5FA"></i>Outside</span><span><i style="background:rgba(255,94,26,.35)"></i>Heater on</span></div>
@@ -388,18 +440,16 @@
 
     <!-- TRENDS -->
     <section class="view" id="view-trends">
-      <div class="seg" id="range" role="group" aria-label="Period">
+      <div class="seg wide" id="range" role="group" aria-label="Period">
         <span class="thumb" id="rangeThumb"></span>
         <button data-d="7" aria-pressed="true">7 days</button><button data-d="30" aria-pressed="false">30 days</button><button data-d="90" aria-pressed="false">90 days</button><button data-d="0" aria-pressed="false">All</button>
       </div>
-      <div class="card">
-        <div class="eyebrow"><span><span class="ic" style="background:rgba(255,122,46,.16);color:#FF9F43"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3 4 6 6.6 6 10.5A6 6 0 0 1 6 13.5C6 9.6 9 7 12 3z"/></svg></span>Heater hours per day</span></div>
-        <div class="chart"><canvas id="cHours"></canvas><div class="empty">Shows up after the first full day.</div></div>
-        <div class="legend"><span><i style="background:linear-gradient(#FF9F43,#FF5E1A)"></i>Hours</span><span><i style="background:#60A5FA"></i>Avg outside °C</span></div>
-      </div>
-      <div class="card">
-        <div class="eyebrow"><span><span class="ic" style="background:rgba(34,211,238,.14);color:#22D3EE"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c3 4 6 6.6 6 10.5A6 6 0 0 1 6 13.5C6 9.6 9 7 12 3z"/></svg></span>Gas per day</span><span class="small">estimate, heating only</span></div>
-        <div class="chart"><canvas id="cGas"></canvas><div class="empty">Shows up after the first full day.</div></div>
+      <div class="card wide" id="trendCard">
+        <div class="seg three" id="metric" role="group"><span class="thumb" id="metricThumb"></span><button data-m="lei">Cost</button><button data-m="m3">Gas</button><button data-m="h">Hours</button></div>
+        <div class="avg"><div><div class="small" id="trendLab" style="margin-bottom:6px"></div><div class="n num" id="trendNum"></div></div><span class="vs num" id="trendVs"></span></div>
+        <p id="trendSay"></p>
+        <div class="chart"><canvas id="cTrend"></canvas><div class="empty">Shows up after the first full day.</div></div>
+        <div class="legend"><span><i id="trendKey"></i><span id="trendName"></span></span><span><i class="dash"></i>Average</span><span><i style="background:#60A5FA;border-radius:50%"></i>Outside °C</span><span><i style="background:rgba(255,255,255,.2)"></i>Incomplete day</span></div>
       </div>
       <div class="card">
         <div class="eyebrow">When the heater runs <span class="small mono" id="hmDays"></span></div>
@@ -410,7 +460,7 @@
         <div class="eyebrow">By month</div>
         <div style="overflow-x:auto"><table id="months"></table></div>
       </div>
-      <details class="card acc" id="weatherAcc">
+      <details class="card acc wide" id="weatherAcc">
         <summary>Weather-adjusted view <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></summary>
         <div class="acc-body">
           <div class="eyebrow">Gas vs outside temperature</div>
@@ -427,6 +477,7 @@
     <section class="view" id="view-meter">
       <div class="card">
         <div class="eyebrow">Add a meter reading</div>
+        <div class="lastread" id="lastRead"></div>
         <form id="meterForm" autocomplete="off">
           <div class="odo">
             <div class="face">
@@ -440,7 +491,7 @@
           <div class="small" id="meterMsg" role="status" style="margin-top:10px">Black digits on the left, the red ones after the comma on the right.</div>
         </form>
       </div>
-      <div class="card">
+      <div class="card" id="readCard">
         <div class="eyebrow">Readings</div>
         <div id="meter"></div>
       </div>
@@ -449,6 +500,7 @@
         <div class="acc-body">
           <p class="sub" id="assumptions" style="margin:0"></p>
           <p class="small">Meter m³ also includes the stove and hot water, so over longer periods it reads higher than the heating estimate. For a clean heater test, use nothing else on gas between two readings.</p>
+          <p class="small">Flame animation adapted from Noto Emoji by Google, CC BY 4.0.</p>
         </div>
       </details>
     </section>
@@ -472,7 +524,7 @@
   var STALE_MIN = 15, SAVE_PER_DEGREE = 0.06, UPDATE_NAME = 'gas-dashboard:update', BASELINE_DAYS = 14;
   var APP_VERSION = (document.querySelector('meta[name="app-version"]') || {}).content || '';
   if (/[?&]v=/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
-  var DATA = null, charts = {}, range = 7, busy = false, started = false, view = 'now', hmSel = null;
+  var DATA = null, charts = {}, range = 7, busy = false, started = false, view = 'now', hmSel = null, metric = 'lei', isHeating = false;
   var TITLES = { now: 'Now', trends: 'Trends', meter: 'Meter' }, VIEWS = ['now', 'trends', 'meter'];
   var DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -510,6 +562,12 @@
     var k = load(KEY_NAME) || '';
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(k).then(function () { el('copyMsg').textContent = 'Copied. Now open the Gas app and paste it.'; }, function () { el('copyMsg').textContent = 'Couldn’t copy automatically.'; });
   });
+
+  var METRICS = {
+    lei: { i: 10, name: 'Cost, lei', top: '#FFB066', low: 'rgba(255,94,26,.45)', txt: lei, big: function (v) { return num(v, v < 10 ? 1 : 0) + '<small>lei</small>'; } },
+    m3: { i: 9, name: 'Gas, m³', top: '#5EEAF7', low: 'rgba(14,165,233,.42)', txt: function (v) { return num(v, 1) + ' m³'; }, big: function (v) { return num(v, 1) + '<small>m³</small>'; } },
+    h: { i: 2, name: 'Heater, hours', top: '#FBD38D', low: 'rgba(251,191,36,.35)', txt: function (v) { return hm(v * 60); }, big: function (v) { return isFinite(v) ? hm(v * 60).replace(' m', '<small>m</small>').replace(' h', '<small>h</small>') : '–'; } }
+  };
 
   if (!KEY) { showSetup('need'); return; }
   if (m && !standalone) { showSetup('install'); return; }
@@ -568,14 +626,17 @@
     Chart.defaults.font.size = 11;
     bind();
     var r = load(RANGE_NAME); if (r !== null && [0, 7, 30, 90].indexOf(Number(r)) >= 0) setRange(Number(r), false);
+    var mt = load('gas-dashboard:metric'); setMetric(METRICS[mt] ? mt : 'lei');
     var v = load(VIEW_NAME); setView(v && TITLES[v] ? v : 'now', false);
     var cached = load(DATA_NAME);
     if (cached) { try { DATA = JSON.parse(cached); render(true); } catch (e) {} }
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    window.scrollTo(0, 0);
     stagger(view);
     fetchData();
     checkUpdate();
     setInterval(fetchData, 5 * 60 * 1000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) { fetchData(); checkUpdate(); } });
+    document.addEventListener('visibilitychange', function () { syncFire(); if (!document.hidden) { fetchData(); checkUpdate(); } });
   }
 
   // ---- automatic update: compare our version tag with the one on GitHub, reload through a fresh address if newer ----
@@ -655,6 +716,7 @@
     var room = Number(L.room), target = Number(L.set);
     document.body.classList.toggle('s-heating', !!heating);
     document.body.classList.toggle('s-idle', !heating);
+    isHeating = !!heating; syncFire();
     document.body.classList.toggle('s-warm', isFinite(room) && room > 20);
     document.body.classList.toggle('s-stale', stale);
 
@@ -690,7 +752,10 @@
     [t, w, mo].forEach(function (b) { b.min += liveMin; b.m3 += liveMin * perMin / S.kwhPerM3; b.lei += liveMin * perMin * S.price; });
     roll(el('todayRun'), t.min, hm);
     roll(el('todayM3'), t.m3, function (v) { return num(v, 2) + ' m³'; });
-    roll(el('todayLei'), t.lei, lei);
+    roll(el('todayLei'), t.lei, function (v) { return num(v, v < 10 ? 1 : 0) + '<small>lei</small>'; }, true);
+    var sd = [], smax = 0;
+    for (var si = 6; si >= 0; si--) { var sday = dateOf(todayKey); sday.setDate(sday.getDate() - si); var sk = keyOf(sday), sv = si ? sum(all.filter(function (r) { return r[0] === sk; }), 10) : t.lei; smax = Math.max(smax, sv); sd.push([sday, sv]); }
+    el('spark').innerHTML = sd.map(function (x, i) { return '<span class="' + (i === 6 ? 'now' : '') + '" title="' + lei(x[1]) + '"><i style="height:' + Math.round(smax ? x[1] / smax * 44 : 0) + 'px"></i>' + DAYS[(x[0].getDay() + 6) % 7].charAt(0) + '</span>'; }).join('');
     el('periods').innerHTML =
       tile('This week', hm(w.min), lei(w.lei), 'c-amber') +
       tile('This month', hm(mo.min), lei(mo.lei), 'c-amber') +
@@ -758,6 +823,20 @@
     return '<div class="tile"><div class="l">' + label + '</div><div class="v num ' + (valueCls || '') + '">' + value + '</div><div class="d num ' + (detailCls || '') + '">' + detail + '</div></div>';
   }
 
+  // flame animation: loaded the first time the heater runs, stopped whenever it can't be seen
+  var fire = null, fireWait = 0;
+  function syncFire() {
+    var show = isHeating && view === 'now' && !document.hidden;
+    if (!show) { if (fire) fire.pause(); return; }
+    if (!window.lottie) { if (fireWait++ < 20) setTimeout(syncFire, 250); return; } // the old heat waves stay if it can't load
+    if (!fire) {
+      fire = lottie.loadAnimation({ container: el('fire'), renderer: 'svg', loop: true, autoplay: false, path: 'fire.json' });
+      fire.addEventListener('DOMLoaded', function () { el('fire').classList.add('ready'); document.body.classList.add('fire-on'); syncFire(); });
+      return;
+    }
+    if (REDUCED) fire.goToAndStop(12, true); else fire.play();
+  }
+
   // semicircle gauge from 15° to 25°: fill = room, white knob = target
   function setGauge(room, target) {
     var lo = 15, hi = 25, f = function (v) { return Math.max(0, Math.min(1, (v - lo) / (hi - lo))); };
@@ -813,24 +892,49 @@
     }, rec.length >= 2);
   }
 
+  function setMetric(k) {
+    metric = k; store('gas-dashboard:metric', k);
+    document.querySelectorAll('#metric button').forEach(function (b, i) { var on = b.dataset.m === k; b.setAttribute('aria-pressed', String(on)); if (on) el('metricThumb').style.transform = 'translateX(' + i * 100 + '%)'; });
+    if (DATA) drawTrends();
+  }
   function drawTrends() {
     if (view !== 'trends' || !DATA) return;
     var all = DATA.days || [];
-    var days = range ? all.slice(-range) : all;
-    var labels = days.map(function (r) { return dShort(dateOf(r[0])); });
-    function partial(solid, faint) { return function (c) { var r = days[c.dataIndex]; return r && !full(r) ? faint : solid(c); }; } // partly logged days look faint
-    draw('cHours', {
-      type: 'bar',
-      data: { labels: labels, datasets: [
-        { type: 'bar', label: 'Heater', data: days.map(function (r) { return r[2]; }), backgroundColor: partial(vgrad('#FFB066', 'rgba(255,94,26,.45)'), 'rgba(255,159,67,.22)'), borderRadius: { topLeft: 8, topRight: 8 }, borderSkipped: false, yAxisID: 'y', order: 2, maxBarThickness: 28 },
-        { type: 'line', label: 'Outside', data: days.map(function (r) { return r[6] === '' ? null : r[6]; }), borderColor: C.frost, backgroundColor: C.frost, pointRadius: 2.5, borderWidth: 2, tension: .35, yAxisID: 'y1', order: 1 },
-      ]},
-      options: base({ plugins: { legend: { display: false }, tooltip: Object.assign({}, TOOLTIP, { callbacks: { label: function (c) { return c.datasetIndex === 0 ? 'Heater  ' + hm(c.raw * 60) : 'Outside ' + num(c.raw) + '°'; } } }) },
-        scales: { y: YAX(function (v) { return v + ' h'; }), y1: { position: 'right', border: { display: false }, grid: { display: false }, ticks: { maxTicksLimit: 4, callback: function (v) { return v + '°'; } } }, x: XAX } }),
-    }, days.length >= 1);
-    draw('cGas', { type: 'bar', data: { labels: labels, datasets: [{ data: days.map(function (r) { return r[9]; }), backgroundColor: partial(vgrad('#5EEAF7', 'rgba(14,165,233,.42)'), 'rgba(94,234,247,.2)'), borderRadius: { topLeft: 8, topRight: 8 }, borderSkipped: false, maxBarThickness: 28 }] },
-      options: base({ plugins: { legend: { display: false }, tooltip: Object.assign({}, TOOLTIP, { callbacks: { label: function (c) { var r = days[c.dataIndex]; return num(r[9], 2) + ' m³ · ' + lei(r[10]); } } }) },
-        scales: { y: YAX(function (v) { return v + ' m³'; }), x: XAX } }) }, days.length >= 1);
+    var tk = String(DATA.now).slice(0, 10), back = function (n) { var d = dateOf(tk); d.setDate(d.getDate() - n); return keyOf(d); };
+    var days = range ? all.filter(function (r) { return r[0] >= back(range); }) : all;
+    var X = METRICS[metric], done = function (r) { return r[0] < tk && full(r); };
+    var cur = days.filter(done), mean = cur.length ? sum(cur, X.i) / cur.length : NaN;
+    var old = range ? all.filter(function (r) { return r[0] >= back(range * 2) && r[0] < back(range) && done(r); }) : [];
+    el('trendLab').textContent = 'Average per day' + (cur.length ? ' · ' + cur.length + ' full day' + (cur.length === 1 ? '' : 's') : '');
+    el('trendNum').innerHTML = X.big(mean);
+    el('trendKey').style.background = X.top; el('trendName').textContent = X.name;
+    // compare only when both periods are mostly logged
+    var vs = el('trendVs'), say = '', need = Math.max(3, Math.ceil(range * .7));
+    vs.className = 'vs num';
+    if (range && cur.length >= need && old.length >= need) {
+      var was = sum(old, X.i) / old.length, pct = was > 0 ? (mean - was) / was * 100 : 0, flat = Math.abs(pct) < 3;
+      vs.className += flat ? '' : pct > 0 ? ' up' : ' down';
+      vs.textContent = flat ? 'About the same' : num(Math.abs(pct), 0) + '% ' + (pct > 0 ? 'more' : 'less');
+      var oa = avg(cur.map(function (r) { return nv(r[6]); }).filter(isFinite)), ob = avg(old.map(function (r) { return nv(r[6]); }).filter(isFinite)), dT = oa - ob;
+      say = 'Compared with ' + X.txt(was) + ' a day in the ' + range + ' days before.' + (isFinite(dT) ? ' ' + (Math.abs(dT) < .5 ? 'The weather was about the same.' : 'It was ' + num(Math.abs(dT)) + '° ' + (dT < 0 ? 'colder' : 'warmer') + ' outside.') : '');
+    } else {
+      vs.textContent = '';
+      say = !cur.length ? '' : range ? 'A comparison appears once the ' + range + ' days before are logged too.' : 'Every full day since ' + dShort(dateOf(all[0][0])) + '.';
+    }
+    vs.style.display = vs.textContent ? '' : 'none'; el('trendSay').textContent = say;
+    var avgLine = { id: 'avgLine', afterDatasetsDraw: function (ch) {
+      if (!isFinite(mean)) return; var a = ch.chartArea, y = ch.scales.y.getPixelForValue(mean), c = ch.ctx;
+      c.save(); c.setLineDash([5, 4]); c.strokeStyle = '#C7CCD6'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(a.left, y); c.lineTo(a.right, y); c.stroke(); c.restore();
+    } };
+    draw('cTrend', { type: 'bar', plugins: [avgLine],
+      data: { labels: days.map(function (r) { var d = dateOf(r[0]); return range === 7 ? (r[0] === tk ? (innerWidth < 500 ? 'Now' : 'Today') : DAYS[(d.getDay() + 6) % 7]) : dShort(d); }), datasets: [
+        { data: days.map(function (r) { return r[X.i]; }), backgroundColor: function (c) { var r = days[c.dataIndex]; return r && !done(r) ? 'rgba(255,255,255,.2)' : vgrad(X.top, X.low)(c); }, borderRadius: days.length > 40 ? 2 : 6, maxBarThickness: 44, categoryPercentage: .86, order: 2 },
+        { type: 'line', data: days.map(function (r) { return r[6] === '' ? null : r[6]; }), borderColor: 'rgba(96,165,250,.75)', backgroundColor: C.frost, pointRadius: days.length > 10 ? 0 : 2.5, borderWidth: 1.8, tension: .35, yAxisID: 'y1', order: 1 } ] },
+      options: base({ plugins: { legend: { display: false }, tooltip: Object.assign({}, TOOLTIP, { filter: function (i) { return i.datasetIndex === 0; }, callbacks: {
+          title: function (i) { var r = days[i[0].dataIndex]; return dShort(dateOf(r[0])) + (done(r) ? '' : ' · incomplete'); },
+          label: function (c) { var r = days[c.dataIndex]; return [lei(r[10]) + ' · ' + num(r[9], 2) + ' m³', 'Heater ' + hm(r[2] * 60)].concat(r[6] === '' ? [] : ['Outside ' + num(r[6]) + '°']); } } }) },
+        scales: { y: YAX(function (v) { return v; }), y1: { position: 'right', border: { display: false }, grid: { display: false }, ticks: { maxTicksLimit: 4, color: C.frost, callback: function (v) { return num(v, 0) + '°'; } } },
+          x: { border: { display: false }, grid: { display: false }, ticks: { minRotation: 0, maxRotation: 0, autoSkip: range !== 7, maxTicksLimit: range === 7 ? 8 : 5, padding: 6 } } } }) }, days.length >= 1);
 
     var todayKey = String(DATA.now).slice(0, 10);
     var fullDays = days.filter(function (r) { return r[0] !== todayKey && full(r); });
@@ -901,6 +1005,8 @@
         return '<tr><td><b>' + name + '</b><br><span class="small">' + x.n + ' days' + (isFinite(o) ? ' · <span class="c-frost">' + num(o) + '°</span>' : '') + '</span></td><td class="c-ember">' + hm(x.min) + '</td><td class="c-gas">' + num(x.m3, 1) + ' m³</td><td class="c-amber">' + lei(x.lei) + '</td></tr>';
       }).join('') : '<tr><td colspan="4">No data yet</td></tr>');
 
+    var lr = DATA.lastReading;
+    if (lr) { var ls = meterStr(lr.value).split(','); el('lastRead').innerHTML = '<span class="small">Last reading<br>' + dShort(dateOf(lr.time)) + ' ' + tShort(dateOf(lr.time)) + '</span><b class="num">' + ls[0] + ',<em>' + ls[1] + '</em></b>'; }
     var M = DATA.meter || [], expected = S.m3PerHour || S.kwhPerHour / S.kwhPerM3;
     el('meter').innerHTML = M.length ? '<div class="tl">' + M.slice().reverse().map(function (r) {
       var known = r.heatMin !== null && r.heatMin !== undefined;
@@ -910,8 +1016,9 @@
       var detail = !known ? 'Heater time is added within the hour' :
         r.test || r.heatM3 === undefined ? 'Heater ' + hm(r.heatMin) :
         'Heating ≈ ' + num(r.heatM3, 2) + ' m³ (' + hm(r.heatMin) + ') · hot water &amp; stove ≈ ' + (r.otherM3 >= 0 ? num(r.otherM3, 2) + ' m³' : '–');
-      return '<div class="tl-item"><div class="row"><span class="when">' + dShort(a) + ' ' + tShort(a) + ' → ' + (sameDay ? '' : dShort(b) + ' ') + tShort(b) + '</span><span class="m3">' + num(r.m3, 3) + ' m³</span></div>' +
-        '<div class="small num" style="margin-top:4px">' + detail + (r.note ? ' · ' + esc(r.note) : '') + '</div>' +
+      var split = known && !r.test && r.heatM3 !== undefined && r.otherM3 >= 0 && r.m3 > 0;
+      var body = split ? '<div class="split"><i style="flex:' + r.heatM3 + '"></i><i style="flex:' + r.otherM3 + '"></i></div><div class="splitkey num"><span><i style="background:var(--ember)"></i>Heating ≈ ' + num(r.heatM3, 2) + ' m³ (' + hm(r.heatMin) + ')</span><span><i style="background:var(--gas-2)"></i>Hot water &amp; stove ≈ ' + num(r.otherM3, 2) + ' m³</span></div>' : '<div class="note num">' + detail + '</div>';
+      return '<div class="tl-item"><div class="row"><span class="when num">' + dShort(a) + ' ' + tShort(a) + ' → ' + (sameDay ? '' : dShort(b) + ' ') + tShort(b) + '</span><span class="m3 num">' + num(r.m3, 2) + ' m³</span></div>' + body + (r.note ? '<div class="note">' + esc(r.note) + '</div>' : '') +
         (rate !== null ? '<span class="rate ' + (drift ? 'drift' : 'ok') + '">Heater test · ' + num(rate, 2) + ' m³/h' + (drift ? ' · off calibration' : ' · on calibration') + '</span>' : '') + '</div>';
     }).join('') + '</div>' : '<p class="sub" style="margin:0">Add two readings to compare the meter with the logged heater time.</p>';
 
@@ -926,6 +1033,7 @@
     document.querySelectorAll('.dock button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.view === v)); });
     el('dockThumb').style.transform = 'translateX(' + (VIEWS.indexOf(v) * 100) + '%)';
     el('viewTitle').textContent = TITLES[v];
+    syncFire();
     window.scrollTo(0, 0);
     if (redraw !== false) { stagger(v); if (DATA) { drawNow(); drawTrends(); } }
   }
@@ -939,6 +1047,7 @@
   function bind() {
     document.querySelector('.dock').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b.dataset.view !== view) setView(b.dataset.view); });
     el('range').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setRange(Number(b.dataset.d), true); });
+    el('metric').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) setMetric(b.dataset.m); });
     el('refresh').addEventListener('click', function () { fetchData(true); });
     el('weatherAcc').addEventListener('toggle', function () { if (DATA) drawTrends(); });
     el('hm').addEventListener('click', function (e) { var c = e.target.closest('.c'); if (c) pickCell(c); });
